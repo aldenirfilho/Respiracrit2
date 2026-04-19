@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="RespiraCrit"/>
+<meta name="theme-color" content="#050810"/>
+<title>RespiraCrit v2 — UTI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#050810;--s1:#090d16;--s2:#0e1420;--s3:#141c2a;--s4:#1a2436;
+  --border:#1c2a3e;--border2:#253648;
+  --text:#d0e0f0;--muted:#5a7a98;--dim:#2e4560;
+  --acc:#38bdf8;--acc2:#34d399;--acc3:#fb923c;--acc4:#a78bfa;
+  --warn:#fbbf24;--danger:#f87171;--proc:#e879f9;
+  --fn:'JetBrains Mono',monospace;--ui:'Inter',sans-serif;
+  --r:8px;--r2:12px;--r3:16px;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bot:env(safe-area-inset-bottom,0px);
+  --glow-acc:0 0 12px rgba(56,189,248,.25);
+  --glow-grn:0 0 12px rgba(52,211,153,.25);
+  --glow-red:0 0 12px rgba(248,113,113,.25);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg)}
+body{color:var(--text);font-family:var(--ui);font-size:13px;line-height:1.6;display:flex;flex-direction:column}
+::-webkit-scrollbar{width:3px;height:3px}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* HEADER */
+.hdr{
+  background:linear-gradient(135deg,#090d16 0%,#0d1525 100%);
+  border-bottom:1px solid var(--border);
+  padding:12px 16px;padding-top:calc(12px + var(--safe-top));
+  display:flex;align-items:center;gap:12px;flex-shrink:0;
+  position:relative;
+}
+.hdr::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--acc),transparent);opacity:.3}
+.logo-wrap{display:flex;align-items:center;gap:10px}
+.logo-icon{width:34px;height:34px;background:linear-gradient(135deg,var(--acc),var(--acc4));border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:var(--glow-acc)}
+.logo-text{font-family:var(--ui);font-size:18px;font-weight:700;letter-spacing:-.3px}
+.logo-text span{color:var(--acc)}
+.logo-text em{color:var(--acc2);font-style:normal}
+.logo-sub{font-size:9px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-top:1px;font-family:var(--fn)}
+.hdr-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.live-pill{display:flex;align-items:center;gap:5px;background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.2);border-radius:20px;padding:3px 9px;font-size:9px;color:var(--acc2);font-family:var(--fn);letter-spacing:.08em}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--acc2);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+.offline-badge{font-size:9px;padding:3px 8px;border-radius:20px;border:1px solid var(--acc4);color:var(--acc4);display:none;font-family:var(--fn)}
+.offline-badge.show{display:inline-block}
+.version-tag{font-size:8px;color:var(--dim);font-family:var(--fn);padding:2px 6px;border:1px solid var(--border2);border-radius:4px}
+
+/* BOTTOM NAV */
+.bnav{
+  background:rgba(9,13,22,.97);border-top:1px solid var(--border);
+  display:flex;padding-bottom:var(--safe-bot);flex-shrink:0;
+  position:sticky;bottom:0;z-index:100;
+  backdrop-filter:blur(12px);
+}
+.bnav-item{
+  flex:1;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:2px;padding:9px 2px;
+  border:none;background:transparent;color:var(--muted);
+  font-family:var(--fn);font-size:8px;letter-spacing:.04em;
+  cursor:pointer;transition:all .2s;min-width:0;position:relative;
+}
+.bnav-item .icon{font-size:19px;line-height:1;transition:transform .2s}
+.bnav-item.active{color:var(--acc)}
+.bnav-item.active .icon{transform:scale(1.15);filter:drop-shadow(0 0 5px var(--acc))}
+.bnav-item.active::before{content:'';position:absolute;top:0;left:15%;right:15%;height:2px;background:var(--acc);border-radius:0 0 3px 3px;box-shadow:var(--glow-acc)}
+.bnav-item.proc-tab.active{color:var(--proc)}
+.bnav-item.proc-tab.active .icon{filter:drop-shadow(0 0 5px var(--proc))}
+.bnav-item.proc-tab.active::before{background:var(--proc);box-shadow:0 0 8px rgba(232,121,249,.4)}
+
+/* PANELS */
+.panels{flex:1;overflow:hidden;position:relative}
+.panel{position:absolute;inset:0;overflow-y:auto;padding:14px;display:none;scroll-behavior:smooth}
+.panel.active{display:block}
+
+/* CARDS */
+.card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r2);overflow:hidden;margin-bottom:12px;transition:border-color .2s}
+.card:hover{border-color:var(--border2)}
+.card-hd{padding:9px 14px;background:var(--s2);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.card-hd .ht{color:var(--text);font-size:12px;font-weight:600;font-family:var(--ui)}
+.card-hd .hbadge{font-size:8px;padding:2px 7px;border-radius:20px;margin-left:auto;font-family:var(--fn)}
+.card-bd{padding:14px}
+
+/* INPUTS */
+.ig{margin-bottom:10px}
+.il{font-size:9px;color:var(--muted);letter-spacing:.09em;text-transform:uppercase;margin-bottom:4px;font-family:var(--fn);display:flex;align-items:center;gap:4px}
+.il .u{color:var(--dim);font-size:8px;margin-left:2px}
+.inp{width:100%;background:var(--s2);border:1px solid var(--border);border-radius:var(--r);padding:9px 11px;color:var(--text);font-family:var(--fn);font-size:14px;outline:none;transition:all .15s;-webkit-appearance:none}
+.inp:focus{border-color:var(--acc);background:rgba(56,189,248,.04);box-shadow:0 0 0 2px rgba(56,189,248,.08)}
+.inp[readonly]{color:var(--acc);background:rgba(56,189,248,.06)}
+.r2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.r3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+select.inp{cursor:pointer}
+
+/* METRICS */
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.metric{background:var(--s2);border:1px solid var(--border);border-radius:var(--r);padding:10px 11px;text-align:center;transition:all .2s}
+.mv{font-size:22px;font-weight:700;font-family:var(--fn);letter-spacing:-.5px}
+.ml{font-size:9px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-top:2px;font-family:var(--fn)}
+.ms{font-size:9px;margin-top:4px;padding:2px 8px;border-radius:20px;display:inline-block;font-family:var(--fn)}
+.ok{color:var(--acc2);background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.2)}
+.warn{color:var(--warn);background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.2)}
+.err{color:var(--danger);background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.2)}
+.inf{color:var(--acc);background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.2)}
+
+/* ALERTS */
+.al{border-radius:var(--r);padding:10px 12px;font-size:11px;line-height:1.65;margin-bottom:8px;font-family:var(--ui)}
+.al-d{background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.25);color:#fca5a5}
+.al-w{background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.25);color:#fde68a}
+.al-o{background:rgba(52,211,153,.06);border:1px solid rgba(52,211,153,.2);color:#6ee7b7}
+.al-i{background:rgba(56,189,248,.06);border:1px solid rgba(56,189,248,.2);color:#7dd3fc}
+.al-p{background:rgba(167,139,250,.06);border:1px solid rgba(167,139,250,.2);color:#c4b5fd}
+.al-proc{background:rgba(232,121,249,.06);border:1px solid rgba(232,121,249,.2);color:#f0abfc}
+
+/* CONDUCT */
+.cbox{border-radius:var(--r2);padding:13px 15px;margin-bottom:10px;border-left:3px solid;font-family:var(--ui)}
+.c-esc{background:rgba(248,113,113,.05);border-color:var(--danger)}
+.c-mnt{background:rgba(251,191,36,.05);border-color:var(--warn)}
+.c-des{background:rgba(52,211,153,.05);border-color:var(--acc2)}
+.c-act{background:rgba(56,189,248,.05);border-color:var(--acc)}
+.c-proc{background:rgba(232,121,249,.05);border-color:var(--proc)}
+.ct{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.ci{list-style:none}
+.ci li{padding:4px 0;font-size:11.5px;display:flex;gap:8px;border-bottom:1px solid rgba(255,255,255,.03);line-height:1.5}
+.ci li:last-child{border-bottom:none}
+.ci li::before{content:'›';color:var(--acc);flex-shrink:0;font-size:14px;line-height:1.3}
+
+/* BUTTONS */
+.btn{padding:9px 15px;border-radius:var(--r);border:1px solid;font-family:var(--fn);font-size:11px;cursor:pointer;letter-spacing:.03em;transition:all .15s;touch-action:manipulation;font-weight:500}
+.b-a{background:rgba(56,189,248,.08);border-color:rgba(56,189,248,.4);color:var(--acc)}
+.b-a:hover{background:rgba(56,189,248,.15);box-shadow:var(--glow-acc)}
+.b-g{background:rgba(52,211,153,.08);border-color:rgba(52,211,153,.4);color:var(--acc2)}
+.b-g:hover{background:rgba(52,211,153,.15)}
+.b-d{background:rgba(248,113,113,.08);border-color:rgba(248,113,113,.4);color:var(--danger)}
+.b-p{background:rgba(167,139,250,.08);border-color:rgba(167,139,250,.4);color:var(--acc4)}
+.b-proc{background:rgba(232,121,249,.08);border-color:rgba(232,121,249,.4);color:var(--proc)}
+.b-proc:hover{background:rgba(232,121,249,.15);box-shadow:0 0 12px rgba(232,121,249,.2)}
+.b-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.b-full{width:100%;text-align:center;justify-content:center;padding:12px;border-radius:var(--r)}
+
+/* SECTION TITLE */
+.st{font-family:var(--ui);font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:7px}
+.st-badge{font-size:9px;padding:2px 8px;background:var(--s2);border:1px solid var(--border);border-radius:20px;color:var(--muted);font-family:var(--fn);margin-left:auto}
+
+/* AI BOX */
+.aib{background:var(--s1);border:1px solid var(--border);border-radius:var(--r2);overflow:hidden;margin-top:12px;position:relative}
+.aib::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--acc),transparent);opacity:.4}
+.aih{padding:9px 14px;background:rgba(56,189,248,.04);border-bottom:1px solid var(--border);font-size:9px;color:var(--acc);letter-spacing:.12em;text-transform:uppercase;font-family:var(--fn);display:flex;align-items:center;gap:6px}
+.aih-proc{background:rgba(232,121,249,.04);border-bottom-color:rgba(232,121,249,.2)}
+.aih-proc .ai-label{color:var(--proc)}
+.aibd{padding:14px}
+.aio{font-size:11.5px;line-height:1.8;color:var(--text);white-space:pre-wrap;min-height:40px;font-family:var(--ui)}
+.ait{color:var(--muted);font-size:11px}
+.cursor{display:inline-block;width:6px;height:13px;background:var(--acc);animation:pulse .8s infinite;vertical-align:middle;margin-left:2px}
+
+/* FORMULA */
+.fc{background:var(--s2);border:1px solid var(--border);border-radius:var(--r);padding:11px 13px;margin-bottom:8px;transition:border-color .15s}
+.fc:hover{border-color:var(--border2)}
+.fn2{font-size:10px;color:var(--acc);font-weight:600;margin-bottom:4px;font-family:var(--fn)}
+.fe{font-family:var(--fn);font-size:11px;color:var(--text);background:var(--s3);padding:6px 10px;border-radius:var(--r);border-left:2px solid var(--acc);margin:4px 0;word-break:break-word}
+.fno{font-size:10px;color:var(--muted);margin-top:3px}
+
+/* LADDER */
+.ldr{display:flex;flex-direction:column;gap:5px}
+.li2{padding:9px 11px;border-radius:var(--r);border:1px solid var(--border);font-size:11px;display:flex;align-items:flex-start;gap:8px;transition:all .2s}
+.li2.active{border-color:var(--acc);background:rgba(56,189,248,.06);color:var(--acc);box-shadow:var(--glow-acc)}
+.li2.past{border-color:var(--acc2);background:rgba(52,211,153,.04);color:var(--acc2);opacity:.7}
+.li2.future{opacity:.3}
+.ldot{width:8px;height:8px;border-radius:50%;background:var(--dim);flex-shrink:0;margin-top:4px;transition:all .2s}
+.li2.active .ldot{background:var(--acc);box-shadow:var(--glow-acc)}
+.li2.past .ldot{background:var(--acc2)}
+
+/* TABLE */
+table{width:100%;border-collapse:collapse;font-size:11px;font-family:var(--ui)}
+th{background:var(--s2);padding:7px 9px;text-align:left;font-size:9px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border);font-family:var(--fn)}
+td{padding:7px 9px;border-bottom:1px solid var(--border);color:var(--text)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.015)}
+.tag{font-size:9px;padding:2px 7px;border-radius:20px;border:1px solid;display:inline-block;font-family:var(--fn)}
+
+/* CHECKLIST */
+.ck-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+.ck-item{display:flex;align-items:center;gap:7px;font-size:11px;cursor:pointer;padding:8px 10px;background:var(--s2);border:1px solid var(--border);border-radius:var(--r);touch-action:manipulation;transition:all .15s;font-family:var(--ui)}
+.ck-item:hover{border-color:var(--border2)}
+.ck-item input{width:15px;height:15px;accent-color:var(--acc);cursor:pointer;flex-shrink:0}
+.ck-item.checked{border-color:rgba(56,189,248,.3);background:rgba(56,189,248,.04)}
+
+/* PROC SECTION */
+.proc-hero{background:linear-gradient(135deg,rgba(232,121,249,.08) 0%,rgba(167,139,250,.06) 100%);border:1px solid rgba(232,121,249,.2);border-radius:var(--r2);padding:16px;margin-bottom:12px;position:relative;overflow:hidden}
+.proc-hero::before{content:'';position:absolute;top:-40px;right:-40px;width:120px;height:120px;background:radial-gradient(circle,rgba(232,121,249,.12) 0%,transparent 70%)}
+.proc-hero-title{font-size:15px;font-weight:700;color:var(--proc);margin-bottom:3px;font-family:var(--ui)}
+.proc-hero-sub{font-size:10px;color:var(--muted);font-family:var(--fn)}
+
+.proc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.proc-card{background:var(--s2);border:1px solid var(--border);border-radius:var(--r);padding:10px;cursor:pointer;transition:all .2s;text-align:center}
+.proc-card:hover{border-color:rgba(232,121,249,.3);background:rgba(232,121,249,.04)}
+.proc-card.selected{border-color:var(--proc);background:rgba(232,121,249,.08);box-shadow:0 0 12px rgba(232,121,249,.15)}
+.proc-card .pc-icon{font-size:24px;margin-bottom:4px}
+.proc-card .pc-name{font-size:10px;font-weight:600;color:var(--text);font-family:var(--ui)}
+.proc-card .pc-sub{font-size:9px;color:var(--muted);margin-top:1px;font-family:var(--fn)}
+
+.proc-detail{background:var(--s1);border:1px solid rgba(232,121,249,.15);border-radius:var(--r2);overflow:hidden;margin-bottom:12px}
+.proc-detail-hd{padding:10px 14px;background:rgba(232,121,249,.05);border-bottom:1px solid rgba(232,121,249,.1);display:flex;align-items:center;gap:8px}
+.proc-detail-hd .pdt{font-size:12px;font-weight:600;color:var(--proc);font-family:var(--ui)}
+.proc-detail-bd{padding:14px}
+
+.ind-item{display:flex;align-items:flex-start;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);font-size:11px;font-family:var(--ui)}
+.ind-item:last-child{border-bottom:none}
+.ind-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:5px}
+.ind-dot.abs{background:var(--danger)}
+.ind-dot.rel{background:var(--warn)}
+.ind-dot.ok{background:var(--acc2)}
+
+/* CANVAS */
+canvas{display:block;width:100%;border-radius:var(--r);background:var(--s3)}
+
+/* INSTALL */
+.install-bar{display:none;position:fixed;bottom:75px;left:12px;right:12px;background:var(--s2);border:1px solid rgba(56,189,248,.3);border-radius:var(--r2);padding:13px 15px;z-index:999;align-items:center;gap:10px;box-shadow:var(--glow-acc)}
+.install-bar.show{display:flex}
+
+/* DIVIDER */
+.divider{height:1px;background:var(--border);margin:14px 0}
+
+/* BADGE */
+.new-badge{font-size:8px;padding:1px 6px;background:linear-gradient(135deg,var(--proc),var(--acc4));border-radius:20px;color:white;font-family:var(--fn);font-weight:600;animation:shimmer 2s infinite}
+@keyframes shimmer{0%,100%{opacity:1}50%{opacity:.7}}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="logo-wrap">
+    <div class="logo-icon">🫁</div>
+    <div>
+      <div class="logo-text">Respira<em>Crit</em></div>
+      <div class="logo-sub">Suporte Respiratório · UTI</div>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <span class="version-tag">v2.0</span>
+    <span class="offline-badge" id="offline-badge">OFFLINE</span>
+    <div class="live-pill"><div class="live-dot"></div>LIVE</div>
+  </div>
+</div>
+
+<!-- PANELS -->
+<div class="panels">
+
+  <!-- 1. GASOMETRIA -->
+  <div class="panel active" id="p-gas">
+    <div class="card">
+      <div class="card-hd"><span class="ht">🩸 Gasometria Arterial</span><span class="hbadge inf">ABG</span></div>
+      <div class="card-bd">
+        <div class="r3">
+          <div class="ig"><div class="il">pH <span class="u">7.35–7.45</span></div><input class="inp" id="g-ph" type="number" step="0.01" value="7.35" oninput="gas()"/></div>
+          <div class="ig"><div class="il">PaCO₂ <span class="u">mmHg</span></div><input class="inp" id="g-co2" type="number" value="45" oninput="gas()"/></div>
+          <div class="ig"><div class="il">PaO₂ <span class="u">mmHg</span></div><input class="inp" id="g-o2" type="number" value="75" oninput="gas()"/></div>
+        </div>
+        <div class="r3">
+          <div class="ig"><div class="il">HCO₃ <span class="u">mEq/L</span></div><input class="inp" id="g-hco3" type="number" value="24" oninput="gas()"/></div>
+          <div class="ig"><div class="il">BE <span class="u">mEq/L</span></div><input class="inp" id="g-be" type="number" value="0" step="0.1" oninput="gas()"/></div>
+          <div class="ig"><div class="il">Lactato <span class="u">mmol/L</span></div><input class="inp" id="g-lac" type="number" value="1.2" step="0.1" oninput="gas()"/></div>
+        </div>
+        <div class="r3">
+          <div class="ig"><div class="il">SaO₂ <span class="u">%</span></div><input class="inp" id="g-sao2" type="number" value="97" oninput="gas()"/></div>
+          <div class="ig"><div class="il">FiO₂ <span class="u">0.21–1.0</span></div><input class="inp" id="g-fio2" type="number" value="0.21" step="0.01" oninput="gas()"/></div>
+          <div class="ig"><div class="il">Hgb <span class="u">g/dL</span></div><input class="inp" id="g-hgb" type="number" value="13" step="0.1" oninput="gas()"/></div>
+        </div>
+        <div class="r2">
+          <div class="ig"><div class="il">Suporte atual</div>
+            <select class="inp" id="g-dev" onchange="gas()">
+              <option value="aa">Ar ambiente</option>
+              <option value="cn">Cateter nasal</option>
+              <option value="mn">Máscara simples</option>
+              <option value="mr">Máscara Venturi</option>
+              <option value="mnr">Máscara NRB</option>
+              <option value="cnaf">CNAF</option>
+              <option value="vni">VNI BiPAP</option>
+              <option value="vm">VM Invasiva</option>
+            </select>
+          </div>
+          <div class="ig"><div class="il">Peso <span class="u">kg</span></div><input class="inp" id="g-peso" type="number" value="70" oninput="gas()"/></div>
+        </div>
+      </div>
+    </div>
+    <div class="metrics" id="g-metrics"></div>
+    <div id="g-interp"></div>
+    <div id="g-conduct"></div>
+    <div class="aib">
+      <div class="aih">🤖 <span>Análise IA</span></div>
+      <div class="aibd">
+        <div class="aio ait" id="g-ai">Insira dados e toque em Analisar...</div>
+        <div class="b-row">
+          <button class="btn b-a b-full" onclick="runGasAI()">Analisar com IA ↗</button>
+        </div>
+        <div class="b-row">
+          <button class="btn b-p" onclick="runGasConduct()">Conduta detalhada</button>
+          <button class="btn b-g" onclick="runGasAcBas()">Ácido-base</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. VM PROTETORA -->
+  <div class="panel" id="p-vm">
+    <div class="card">
+      <div class="card-hd"><span class="ht">⚙️ Parâmetros Ventilatórios</span><span class="hbadge warn">ARDSNet</span></div>
+      <div class="card-bd">
+        <div class="ig"><div class="il">Modo</div>
+          <select class="inp" id="vm-modo" onchange="vm()">
+            <option>VCV</option><option>PCV</option><option>PSV</option><option>SIMV</option><option>APRV</option>
+          </select>
+        </div>
+        <div class="r2">
+          <div class="ig"><div class="il">Altura <span class="u">cm</span></div><input class="inp" id="vm-alt" type="number" value="170" oninput="vm()"/></div>
+          <div class="ig"><div class="il">Sexo</div><select class="inp" id="vm-sex" onchange="vm()"><option value="M">Masc</option><option value="F">Fem</option></select></div>
+        </div>
+        <div class="r2">
+          <div class="ig"><div class="il">VC <span class="u">mL</span></div><input class="inp" id="vm-vc" type="number" value="420" oninput="vm()"/></div>
+          <div class="ig"><div class="il">FR <span class="u">rpm</span></div><input class="inp" id="vm-fr" type="number" value="16" oninput="vm()"/></div>
+        </div>
+        <div class="r2">
+          <div class="ig"><div class="il">PEEP <span class="u">cmH₂O</span></div><input class="inp" id="vm-peep" type="number" value="8" oninput="vm()"/></div>
+          <div class="ig"><div class="il">FiO₂ <span class="u">fração</span></div><input class="inp" id="vm-fio2" type="number" value="0.5" step="0.01" oninput="vm()"/></div>
+        </div>
+        <div class="r2">
+          <div class="ig"><div class="il">P Platô <span class="u">cmH₂O</span></div><input class="inp" id="vm-pplat" type="number" value="26" oninput="vm()"/></div>
+          <div class="ig"><div class="il">P Pico <span class="u">cmH₂O</span></div><input class="inp" id="vm-ppico" type="number" value="30" oninput="vm()"/></div>
+        </div>
+        <div class="r2">
+          <div class="ig"><div class="il">Ti <span class="u">s</span></div><input class="inp" id="vm-ti" type="number" value="1.0" step="0.1" oninput="vm()"/></div>
+          <div class="ig"><div class="il">P Suporte <span class="u">cmH₂O</span></div><input class="inp" id="vm-ps" type="number" value="10" oninput="vm()"/></div>
+        </div>
+      </div>
+    </div>
+    <div class="st">📊 Métricas de Segurança</div>
+    <div class="metrics" id="vm-metrics"></div>
+    <div id="vm-alerts"></div>
+    <div id="vm-conduct"></div>
+    <div class="card">
+      <div class="card-hd"><span class="ht">📈 Curvas Ventilatórias</span></div>
+      <div class="card-bd">
+        <div class="b-row" style="margin-bottom:10px">
+          <button class="btn b-a" style="font-size:9px;padding:6px 10px" onclick="wv('p')">P×t</button>
+          <button class="btn b-a" style="font-size:9px;padding:6px 10px" onclick="wv('f')">F×t</button>
+          <button class="btn b-a" style="font-size:9px;padding:6px 10px" onclick="wv('v')">V×t</button>
+          <button class="btn b-a" style="font-size:9px;padding:6px 10px" onclick="wv('loop')">P-V</button>
+        </div>
+        <canvas id="wc" height="180"></canvas>
+        <div style="text-align:center;font-size:9px;color:var(--muted);margin-top:5px;font-family:var(--fn)" id="wl">Pressão × Tempo</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><span class="ht">🎯 Peso Predito + Alvos</span></div>
+      <div class="card-bd" id="vm-ibw"></div>
+    </div>
+    <div class="aib">
+      <div class="aih">🤖 <span>IA — Ventilação Mecânica</span></div>
+      <div class="aibd">
+        <div class="aio ait" id="vm-ai">Calcule os parâmetros e solicite análise...</div>
+        <div class="b-row"><button class="btn b-a b-full" onclick="runVMAI()">Analisar VM com IA ↗</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. SUPORTE / ESCADA -->
+  <div class="panel" id="p-sup">
+    <div class="card">
+      <div class="card-hd"><span class="ht">📊 Estado Clínico</span></div>
+      <div class="card-bd">
+        <div class="r2">
+          <div class="ig"><div class="il">SpO₂ <span class="u">%</span></div><input class="inp" id="s-spo2" type="number" value="94" oninput="sup()"/></div>
+          <div class="ig"><div class="il">FiO₂ atual <span class="u">%</span></div><input class="inp" id="s-fio2p" type="number" value="21" oninput="sup()"/></div>
+        </div>
+        <div class="r2">
+          <div class="ig"><div class="il">FR <span class="u">rpm</span></div><input class="inp" id="s-fr" type="number" value="20" oninput="sup()"/></div>
+          <div class="ig"><div class="il">P/F ratio</div><input class="inp" id="s-pf" type="number" value="300" oninput="sup()"/></div>
+        </div>
+        <div class="r2">
+          <div class="ig"><div class="il">pH</div><input class="inp" id="s-ph" type="number" value="7.38" step="0.01" oninput="sup()"/></div>
+          <div class="ig"><div class="il">Lactato</div><input class="inp" id="s-lac" type="number" value="1.2" step="0.1" oninput="sup()"/></div>
+        </div>
+        <div class="ig"><div class="il">Uso musc. acessória</div>
+          <select class="inp" id="s-mu" onchange="sup()">
+            <option value="0">Ausente</option><option value="1">Leve</option>
+            <option value="2">Moderado</option><option value="3">Intenso</option>
+          </select>
+        </div>
+        <div class="ig"><div class="il">Nível de consciência</div>
+          <select class="inp" id="s-gc" onchange="sup()">
+            <option value="4">Acordado e orientado</option>
+            <option value="3">Confuso</option>
+            <option value="2">Sonolento / rebaixado</option>
+            <option value="1">Não responsivo</option>
+          </select>
+        </div>
+        <div class="ig"><div class="il">Via aérea</div>
+          <select class="inp" id="s-va" onchange="sup()">
+            <option value="1">Proteção preservada</option>
+            <option value="0">Comprometida / ausente</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="st">🎚️ Escada de Suporte</div>
+    <div class="ldr" id="s-ladder" style="margin-bottom:14px"></div>
+    <div id="s-decision"></div>
+  </div>
+
+  <!-- 4. SARA -->
+  <div class="panel" id="p-sara">
+    <div class="card">
+      <div class="card-hd"><span class="ht">🔴 Critérios de Berlim</span><span class="hbadge err">SARA/ARDS</span></div>
+      <div class="card-bd">
+        <div class="ig"><div class="il">Instalação</div>
+          <select class="inp" id="b-inst" onchange="sara()">
+            <option value="1">Aguda (&lt;7 dias)</option><option value="0">Crônica / incerta</option>
+          </select>
+        </div>
+        <div class="ig"><div class="il">Radiografia / TC</div>
+          <select class="inp" id="b-rx" onchange="sara()">
+            <option value="1">Infiltrado bilateral não explicado</option>
+            <option value="0">Unilateral ou explicável</option>
+          </select>
+        </div>
+        <div class="ig"><div class="il">Origem</div>
+          <select class="inp" id="b-orig" onchange="sara()">
+            <option value="1">Não cardiogênica</option><option value="0">Cardiogênica / hídrica</option>
+          </select>
+        </div>
+        <div class="r2">
+          <div class="ig"><div class="il">PaO₂ <span class="u">mmHg</span></div><input class="inp" id="b-o2" type="number" value="75" oninput="sara()"/></div>
+          <div class="ig"><div class="il">FiO₂ <span class="u">fração</span></div><input class="inp" id="b-fio2" type="number" value="0.5" step="0.01" oninput="sara()"/></div>
+        </div>
+        <div class="r2">
+          <div class="ig"><div class="il">PEEP <span class="u">cmH₂O</span></div><input class="inp" id="b-peep" type="number" value="8" oninput="sara()"/></div>
+          <div class="ig"><div class="il">P/F calculado</div><input class="inp" id="b-pf" readonly/></div>
+        </div>
+        <button class="btn b-a b-full" onclick="sara()">Classificar SARA</button>
+      </div>
+    </div>
+    <div id="sara-res"></div>
+    <div class="card">
+      <div class="card-hd"><span class="ht">🎯 Intervenções de Resgate</span></div>
+      <div class="card-bd">
+        <div class="r2">
+          <div class="ig"><div class="il">P/F atual</div><input class="inp" id="r-pf" type="number" value="150" oninput="rescue()"/></div>
+          <div class="ig"><div class="il">Horas em prona</div><input class="inp" id="r-hrs" type="number" value="0" oninput="rescue()"/></div>
+        </div>
+        <div class="ig"><div class="il">Dose vasopressor</div>
+          <select class="inp" id="r-vasp" onchange="rescue()">
+            <option value="0">Sem vasopressor</option>
+            <option value="1">Baixa dose</option>
+            <option value="2">Alta dose (≥0.25 mcg/kg/min)</option>
+          </select>
+        </div>
+        <div id="rescue-res"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. ASSINCRONIAS -->
+  <div class="panel" id="p-asn">
+    <div class="card">
+      <div class="card-hd"><span class="ht">⚡ Detectar Assincronias</span></div>
+      <div class="card-bd">
+        <div class="r2">
+          <div class="ig"><div class="il">Modo</div>
+            <select class="inp" id="a-modo" onchange="asn()"><option>VCV</option><option>PCV</option><option>PSV</option><option>SIMV</option></select>
+          </div>
+          <div class="ig"><div class="il">PEEP</div><input class="inp" id="a-peep" type="number" value="5" oninput="asn()"/></div>
+        </div>
+        <div class="r2">
+          <div class="ig"><div class="il">FR máquina</div><input class="inp" id="a-frm" type="number" value="16" oninput="asn()"/></div>
+          <div class="ig"><div class="il">FR total</div><input class="inp" id="a-frt" type="number" value="20" oninput="asn()"/></div>
+        </div>
+        <div class="r2">
+          <div class="ig"><div class="il">Ti máquina <span class="u">s</span></div><input class="inp" id="a-tim" type="number" value="1.0" step="0.1" oninput="asn()"/></div>
+          <div class="ig"><div class="il">Ti neural <span class="u">s</span></div><input class="inp" id="a-tin" type="number" value="0.8" step="0.1" oninput="asn()"/></div>
+        </div>
+        <div class="il" style="margin-bottom:7px">Achados observados</div>
+        <div class="ck-grid">
+          <label class="ck-item"><input type="checkbox" id="a-dup" onchange="asn()"> Duplo disparo</label>
+          <label class="ck-item"><input type="checkbox" id="a-fal" onchange="asn()"> Falha de gatilho</label>
+          <label class="ck-item"><input type="checkbox" id="a-tar" onchange="asn()"> Ciclagem tardia</label>
+          <label class="ck-item"><input type="checkbox" id="a-pre" onchange="asn()"> Ciclagem precoce</label>
+          <label class="ck-item"><input type="checkbox" id="a-rev" onchange="asn()"> Fluxo reverso exp</label>
+          <label class="ck-item"><input type="checkbox" id="a-aut" onchange="asn()"> Auto-PEEP suspeito</label>
+        </div>
+      </div>
+    </div>
+    <div class="st">🔍 Diagnóstico</div>
+    <div id="asn-res"></div>
+    <div class="card" style="margin-top:10px">
+      <div class="card-hd"><span class="ht">📸 Análise por Foto</span></div>
+      <div class="card-bd">
+        <div style="border:1px dashed var(--border2);border-radius:var(--r);padding:20px;text-align:center;cursor:pointer;background:var(--s2);transition:all .15s" onclick="document.getElementById('curve-img').click()">
+          <div style="font-size:28px;margin-bottom:5px">📷</div>
+          <div style="font-size:10px;color:var(--muted)">Foto da curva do ventilador → IA analisa</div>
+          <input type="file" id="curve-img" accept="image/*" capture="environment" style="display:none" onchange="photoCurve(this)"/>
+        </div>
+        <div id="photo-res" style="margin-top:10px"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:10px">
+      <div class="card-hd"><span class="ht">📚 Guia Rápido</span></div>
+      <div class="card-bd" style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Assincronia</th><th>Causa</th><th>Ação</th></tr></thead>
+          <tbody>
+            <tr><td style="color:var(--acc3)">Duplo disparo</td><td style="color:var(--muted)">Ti&lt;Ti neural</td><td>↑Ti, ↑PS, BNM</td></tr>
+            <tr><td style="color:var(--acc3)">Falha gatilho</td><td style="color:var(--muted)">Auto-PEEP</td><td>↑Sens, PEEP ext</td></tr>
+            <tr><td style="color:var(--acc3)">Cicl. tardia</td><td style="color:var(--muted)">Ti&gt;Ti neural</td><td>↓Ti, ↑%cicl PSV</td></tr>
+            <tr><td style="color:var(--acc3)">Cicl. precoce</td><td style="color:var(--muted)">Ti&lt;Ti neural</td><td>↑Ti, ↓%cicl PSV</td></tr>
+            <tr><td style="color:var(--acc3)">Auto-PEEP</td><td style="color:var(--muted)">Te curto</td><td>↓FR, ↑Te, BD</td></tr>
+            <tr><td style="color:var(--acc3)">P-SILI</td><td style="color:var(--muted)">Drive↑</td><td>Sed, BNM 48h</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. PROCEDIMENTOS TORÁCICOS ← NOVO -->
+  <div class="panel" id="p-proc">
+    <div class="proc-hero">
+      <div class="proc-hero-title">🫀 Procedimentos Torácicos</div>
+      <div class="proc-hero-sub">IA indica procedimento · Critérios · Checklist · Técnica</div>
+    </div>
+
+    <!-- SELETOR DE PROCEDIMENTO -->
+    <div class="proc-grid">
+      <div class="proc-card selected" id="pc-drain" onclick="selectProc('drain')">
+        <div class="pc-icon">🩺</div>
+        <div class="pc-name">Drenagem Torácica</div>
+        <div class="pc-sub">Toracostomia</div>
+      </div>
+      <div class="proc-card" id="pc-bronco" onclick="selectProc('bronco')">
+        <div class="pc-icon">🔬</div>
+        <div class="pc-name">Broncoscopia</div>
+        <div class="pc-sub">Diagnóstica / Terapêutica</div>
+      </div>
+      <div class="proc-card" id="pc-thorac" onclick="selectProc('thorac')">
+        <div class="pc-icon">💉</div>
+        <div class="pc-name">Toracocentese</div>
+        <div class="pc-sub">Diagnóstica / Terapêutica</div>
+      </div>
+      <div class="proc-card" id="pc-peric" onclick="selectProc('peric')">
+        <div class="pc-icon">❤️</div>
+        <div class="pc-name">Pericardiocentese</div>
+        <div class="pc-sub">Punção pericárdica</div>
+      </div>
+    </div>
+
+    <!-- DADOS CLÍNICOS PARA IA -->
+    <div class="card">
+      <div class="card-hd"><span class="ht">📋 Dados Clínicos do Paciente</span><span class="hbadge" style="background:rgba(232,121,249,.1);color:var(--proc);border:1px solid rgba(232,121,249,.2)">Para IA</span></div>
+      <div class="card-bd">
+        <div class="r2">
+          <div class="ig"><div class="il">SpO₂ <span class="u">%</span></div><input class="inp" id="pr-spo2" type="number" value="90"/></div>
+          <div class="ig"><div class="il">PA Sistólica <span class="u">mmHg</span></div><input class="inp" id="pr-pas" type="number" value="100"/></div>
+        </div>
+        <div class="r2">
+          <div class="ig"><div class="il">FC <span class="u">bpm</span></div><input class="inp" id="pr-fc" type="number" value="110"/></div>
+          <div class="ig"><div class="il">FR <span class="u">rpm</span></div><input class="inp" id="pr-fr" type="number" value="28"/></div>
+        </div>
+        <div class="ig"><div class="il">Achado principal / diagnóstico</div>
+          <select class="inp" id="pr-diag">
+            <option value="pneumotorax">Pneumotórax (hipertensivo ou simples)</option>
+            <option value="derrame">Derrame pleural (volumoso / unilateral)</option>
+            <option value="hemotorax">Hemotórax</option>
+            <option value="tamponamento">Tamponamento cardíaco</option>
+            <option value="atelectasia">Atelectasia / rolha de muco</option>
+            <option value="hemoptise">Hemoptise / sangramento VAI</option>
+            <option value="biopsia">Biópsia / BAL diagnóstico</option>
+            <option value="corpo_estranho">Corpo estranho via aérea</option>
+            <option value="outro">Outro / incerto</option>
+          </select>
+        </div>
+        <div class="ig"><div class="il">Contexto clínico adicional</div>
+          <select class="inp" id="pr-ctx">
+            <option value="uti_vm">UTI — em ventilação mecânica</option>
+            <option value="uti_espon">UTI — ventilação espontânea</option>
+            <option value="ps_instavel">Pronto-socorro — instável</option>
+            <option value="ps_estavel">Pronto-socorro — estável</option>
+            <option value="pos_op">Pós-operatório</option>
+            <option value="onco">Oncológico</option>
+          </select>
+        </div>
+        <div class="r2">
+          <div class="ig"><div class="il">Anticoag / plaquetas</div>
+            <select class="inp" id="pr-coag">
+              <option value="ok">Normal / sem anticoag</option>
+              <option value="anticoag">Em anticoagulação</option>
+              <option value="plaq">Plaquetas &lt;50k</option>
+            </select>
+          </div>
+          <div class="ig"><div class="il">US disponível (POCUS)</div>
+            <select class="inp" id="pr-us">
+              <option value="sim">Sim — guiado por US</option>
+              <option value="nao">Não disponível</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- IA INDICAÇÃO -->
+    <div class="aib">
+      <div class="aih aih-proc">🤖 <span class="ai-label">IA — Indicação de Procedimento</span></div>
+      <div class="aibd">
+        <div class="aio ait" id="proc-ai-ind">Preencha os dados clínicos e clique em Indicar Procedimento...</div>
+        <div class="b-row">
+          <button class="btn b-proc b-full" onclick="runProcAI()">Indicar Procedimento com IA ↗</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- DETALHE DO PROCEDIMENTO SELECIONADO -->
+    <div id="proc-detail-area" style="margin-top:14px"></div>
+  </div>
+
+  <!-- 7. REFERÊNCIA -->
+  <div class="panel" id="p-ref">
+    <div class="st">📐 Fórmulas Essenciais</div>
+    <div class="fc"><div class="fn2">P/F Ratio (Horowitz)</div><div class="fe">P/F = PaO₂ / FiO₂</div><div class="fno">SARA: Leve 200-300 | Mod 100-200 | Grave &lt;100</div></div>
+    <div class="fc"><div class="fn2">Gradiente A-a</div><div class="fe">(FiO₂ × 713) − (PaCO₂ / 0.8) − PaO₂</div><div class="fno">Normal 4–12 mmHg | Aumenta com idade</div></div>
+    <div class="fc"><div class="fn2">CaO₂ (Conteúdo O₂ arterial)</div><div class="fe">(1.34 × Hgb × SaO₂) + (0.003 × PaO₂)</div><div class="fno">Normal 18–21 mL/dL</div></div>
+    <div class="fc"><div class="fn2">Peso Predito IBW — Homem</div><div class="fe">50 + 0.91 × (altura − 152.4)</div><div class="fno">Base para VC protetor 4–6 mL/kg</div></div>
+    <div class="fc"><div class="fn2">Peso Predito IBW — Mulher</div><div class="fe">45.5 + 0.91 × (altura − 152.4)</div></div>
+    <div class="fc"><div class="fn2">Driving Pressure</div><div class="fe">DP = Pplat − PEEP</div><div class="fno">Alvo ≤13 cmH₂O | Máx 15 | Preditor de mortalidade</div></div>
+    <div class="fc"><div class="fn2">Compliance Estática</div><div class="fe">Crs = VC / (Pplat − PEEP)</div><div class="fno">Normal 50–100 | SARA &lt;40 mL/cmH₂O</div></div>
+    <div class="fc"><div class="fn2">Potência Mecânica</div><div class="fe">MP ≈ 0.098 × FR × DP × VC(L)</div><div class="fno">Alvo &lt;12 J/min | Risco &gt;17 J/min</div></div>
+    <div class="fc"><div class="fn2">ROX Index (CNAF)</div><div class="fe">(SpO₂ / FiO₂) / FR</div><div class="fno">&gt;4.88 em 12h = baixo risco IOT | &lt;3.85 = alta chance IOT</div></div>
+    <div class="fc"><div class="fn2">FiO₂ Cateter Nasal</div><div class="fe">FiO₂ = 0.21 + (0.04 × L/min)</div><div class="fno">1L=24% | 2L=28% | 4L=36% | 6L=44%</div></div>
+    <div class="fc"><div class="fn2">Equação de Winter</div><div class="fe">PaCO₂ esperado = 1.5 × HCO₃ + 8 (±2)</div><div class="fno">Compensação respiratória em acidose metabólica</div></div>
+    <div class="fc"><div class="fn2">Regra 20-30 (Neuromusc.)</div><div class="fe">CVF &lt;20 mL/kg OU PImax &lt;-20 OU PEmax &lt;30</div><div class="fno">Qualquer critério = IOT em doença neuromuscular</div></div>
+    <div class="divider"></div>
+    <div class="st">⚡ Critérios de IOT</div>
+    <div class="al al-d">SpO₂ &lt;90% refratária · FR &gt;35 rpm + fadiga · pH &lt;7.25 progressivo · GCS &lt;8 · Falha VNI/CNAF · Sem proteção via aérea · P/F &lt;100 após otimização</div>
+    <div class="st" style="margin-top:14px">💉 ISR — Sequência Rápida</div>
+    <table style="margin-bottom:12px">
+      <thead><tr><th>Droga</th><th>Dose</th><th>Obs</th></tr></thead>
+      <tbody>
+        <tr><td>Etomidato</td><td>0.3 mg/kg</td><td>Preferido</td></tr>
+        <tr><td>Ketamina</td><td>1–2 mg/kg</td><td>Instável/bronco</td></tr>
+        <tr><td>Succinilcolina</td><td>1.5 mg/kg</td><td>Cuidado K⁺</td></tr>
+        <tr><td>Rocurônio</td><td>1.2 mg/kg</td><td>Reversível</td></tr>
+      </tbody>
+    </table>
+    <div class="st">🎯 PRONA — Protocolo</div>
+    <table style="margin-bottom:12px">
+      <thead><tr><th>Item</th><th>Valor</th></tr></thead>
+      <tbody>
+        <tr><td>Indicação</td><td>P/F &lt;150 com PEEP ≥5</td></tr>
+        <tr><td>Duração</td><td>≥16h por ciclo</td></tr>
+        <tr><td>Reversão</td><td>P/F &gt;150 por 4h em 2 ciclos</td></tr>
+        <tr><td>Redução mortalidade</td><td>↓28% (PROSEVA 2013)</td></tr>
+      </tbody>
+    </table>
+    <div class="st">🔢 PEEP/FiO₂ ARDSNet</div>
+    <table>
+      <thead><tr><th>FiO₂</th><th>PEEP Low</th><th>PEEP High</th></tr></thead>
+      <tbody>
+        <tr><td>30–40%</td><td>5</td><td>12–14</td></tr>
+        <tr><td>50%</td><td>8</td><td>14</td></tr>
+        <tr><td>60–70%</td><td>10</td><td>16</td></tr>
+        <tr><td>80%</td><td>14</td><td>18</td></tr>
+        <tr><td>90–100%</td><td>14–18</td><td>18–24</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div><!-- /panels -->
+
+<!-- BOTTOM NAV -->
+<nav class="bnav">
+  <button class="bnav-item active" onclick="nav('gas',this)"><span class="icon">🩸</span>Gaso</button>
+  <button class="bnav-item" onclick="nav('vm',this)"><span class="icon">🫁</span>VM</button>
+  <button class="bnav-item" onclick="nav('sup',this)"><span class="icon">🎚️</span>Suporte</button>
+  <button class="bnav-item" onclick="nav('sara',this)"><span class="icon">🔴</span>SARA</button>
+  <button class="bnav-item" onclick="nav('asn',this)"><span class="icon">⚡</span>Assinc</button>
+  <button class="bnav-item proc-tab" onclick="nav('proc',this)"><span class="icon">🩺</span>Proced</button>
+  <button class="bnav-item" onclick="nav('ref',this)"><span class="icon">📐</span>Ref</button>
+</nav>
+
+<div class="install-bar" id="install-bar">
+  <div style="flex:1"><div style="font-size:12px;font-weight:600;color:var(--acc)">Instalar RespiraCrit</div><div style="font-size:10px;color:var(--muted)">Use offline no plantão</div></div>
+  <button class="btn b-a" id="install-btn">Instalar</button>
+  <button class="btn" style="border-color:var(--dim);color:var(--muted)" onclick="document.getElementById('install-bar').classList.remove('show')">✕</button>
+</div>
+
+<script>
+// ─── PROC DATA ────────────────────────────────────────────────
+const PROCS = {
+  drain:{
+    name:'Drenagem Torácica (Toracostomia)',icon:'🩺',color:'var(--acc)',
+    indicacoes:[
+      {t:'abs',l:'Pneumotórax hipertensivo — descompressão imediata'},
+      {t:'abs',l:'Hemotórax após trauma (≥200–300 mL)'},
+      {t:'abs',l:'Pneumotórax em ventilação mecânica'},
+      {t:'rel',l:'Pneumotórax espontâneo ≥2 cm (ATLS) / sintomático'},
+      {t:'rel',l:'Empiema pleural'},
+      {t:'rel',l:'Derrame parapneumônico complicado'},
+      {t:'ok',l:'Drenagem guiada por US (reduz complicações)'},
+    ],
+    ci:['Coagulopatia grave sem correção (relativa)','Aderências pleurais extensas','Fístula broncovascular não controlada'],
+    tecnica:[
+      '1. Posição: decúbito dorsal com braço ipsilateral elevado (triângulo da segurança)',
+      '2. Local: 5° EIC — linha axilar média (zona de segurança ATLS)',
+      '3. Antissepsia + anestesia local (lidocaína 1%)',
+      '4. Incisão 2–3 cm sobre borda superior do arco costal',
+      '5. Dissecção romba com pinça Kelly até pleurotomia',
+      '6. Inserção do dreno: 28–32 Fr para líquido / 20–24 Fr para ar',
+      '7. Conectar ao selo d\'água ou aspiração (-20 cmH₂O)',
+      '8. Confirmar posição: RX/US pós-procedimento',
+    ],
+    complicacoes:['Posição incorreta do dreno','Hemorragia intercostal','Infecção / empiema iatrogênico','Lesão de órgão (fígado/baço lado errado)','Edema de re-expansão'],
+    material:['Dreno torácico (20–32 Fr)','Sistema de selo d\'água (Pleurevac)','Bisturi lâmina 10','Pinça Kelly curva','Fio de sutura (nylon 0 ou 1)','Lidocaína 1% + seringa 20 mL','Campo estéril completo','US (se disponível)'],
+  },
+  bronco:{
+    name:'Broncoscopia',icon:'🔬',color:'var(--acc4)',
+    indicacoes:[
+      {t:'abs',l:'Atelectasia lobar/segmentar refratária — desobstrução'},
+      {t:'abs',l:'Hemoptise maciça — localização e hemostasia'},
+      {t:'abs',l:'Corpo estranho via aérea'},
+      {t:'rel',l:'Intubação difícil / confirmação de posição de TOT'},
+      {t:'rel',l:'BAL diagnóstico (pneumonia de difícil etiologia, fungos, TB)'},
+      {t:'rel',l:'Biópsia transbrônquica'},
+      {t:'ok',l:'Aspiração de rolha de muco em VM'},
+    ],
+    ci:['SpO₂ &lt;85% instável (relativa)','Plaquetas &lt;20k sem correção','Instabilidade hemodinâmica grave','Broncoespasmo grave ativo'],
+    tecnica:[
+      '1. Sedação: Midazolam 0.02–0.05 mg/kg + Fentanil 1–2 mcg/kg (± Propofol)',
+      '2. Pré-ox: FiO₂ 100% por 5 min; CNAF se possível durante procedimento',
+      '3. Anestesia tópica: Lidocaína 2% via narina ou TOT (dose máx 4–5 mg/kg)',
+      '4. Introdução: nasotraqueal ou via TOT (ID ≥8 mm) com adaptador',
+      '5. Inspeção sistemática: laringe → traqueia → carinas → brônquios',
+      '6. BAL: instilação 3×20 mL SF 0.9% com aspiração suave',
+      '7. Monitorar: SpO₂, PA, FC durante todo procedimento',
+      '8. Tempo máximo ideal: 20–30 min (limitar hipoxemia)',
+    ],
+    complicacoes:['Hipoxemia transitória','Broncoespasmo','Sangramento pós-biópsia','Pneumotórax (biópsia transbrônquica ~2%)','Arritmias'],
+    material:['Broncoscópio flexível (ø 5–6 mm)','Adaptador para TOT','Midazolam + Fentanil ± Propofol','Lidocaína 2% tópica','Seringa 20 mL x3 (BAL)','Pinça/escova/agulha (se biópsia)','Monitorização + O₂ suplementar','Desfibrilador à beira do leito'],
+  },
+  thorac:{
+    name:'Toracocentese',icon:'💉',color:'var(--acc2)',
+    indicacoes:[
+      {t:'abs',l:'Derrame pleural volumoso com comprometimento respiratório'},
+      {t:'abs',l:'Derrame parapneumônico — diagnóstico e drenagem'},
+      {t:'rel',l:'Diagnóstico de derrame de etiologia incerta'},
+      {t:'rel',l:'Alívio de dispneia em derrame maligno'},
+      {t:'ok',l:'Guiar com US reduz complicações em 3x'},
+    ],
+    ci:['Coagulopatia grave (INR &gt;1.5 — relativa)','Ventilação mecânica (relativa — maior risco PTX)','Infecção de parede torácica no local'],
+    tecnica:[
+      '1. US: marcar local de punção (espessura ≥10 mm, >2 EIC acima do diafragma)',
+      '2. Posição: sentado com braços à frente apoiados (se possível)',
+      '3. Local clássico: 8–9° EIC linha axilar posterior (borda superior do arco costal)',
+      '4. Antissepsia + anestesia local camada por camada',
+      '5. Agulha 18G ou kit de toracocentese — aspiração contínua',
+      '6. Retirar máximo 1000–1500 mL por sessão (risco edema re-expansão)',
+      '7. Coleta de amostras: citologia, LDH, proteína, cultura, pH se empiema',
+      '8. RX/US pós-procedimento (checar pneumotórax)',
+    ],
+    complicacoes:['Pneumotórax iatrogênico (~6% sem US / ~1% com US)','Edema de re-expansão (>1500 mL)','Hemotórax','Infecção','Laceração do nervo intercostal'],
+    material:['Kit de toracocentese ou agulha 18G + extensão','Seringa 50 mL + torneira 3 vias','Frasco coletor','Tubos para análise (citologia, bioquímica, cultura)','Lidocaína 1%','US (fortemente recomendado)'],
+  },
+  peric:{
+    name:'Pericardiocentese',icon:'❤️',color:'var(--danger)',
+    indicacoes:[
+      {t:'abs',l:'Tamponamento cardíaco com instabilidade hemodinâmica'},
+      {t:'abs',l:'Derrame pericárdico com colapso de câmaras (US)'},
+      {t:'rel',l:'Derrame pericárdico grande sintomático (&gt;20 mm)'},
+      {t:'rel',l:'Diagnóstico etiológico (neoplasia, TB, purulento)'},
+      {t:'ok',l:'Guiar com US e ECG é obrigatório — reduz mortalidade'},
+    ],
+    ci:['Dissecção de aorta (contraindicação absoluta)','Coagulopatia grave sem correção','Tamponamento por trauma → toracotomia cirúrgica preferível'],
+    tecnica:[
+      '1. Monitor cardíaco contínuo + acesso venoso calibroso',
+      '2. Posição: decúbito 45° (derrame em região posterior)',
+      '3. Via sub-xifoide (mais segura): ponto 1 cm abaixo apêndice xifoide',
+      '4. Antissepsia + anestesia local (lidocaína 1–2%)',
+      '5. Agulha 18G + seringa 20 mL inclinada 45° em direção ao ombro esquerdo',
+      '6. Aspiração contínua — avanço lento sob US ou fluoroscopia',
+      '7. Entrada no pericárdio: líquido aspirado (não coagula = pericárdico)',
+      '8. Inserir fio guia → dilatador → cateter pigtail para drenagem contínua',
+      '9. Monitorar PA e FC — melhora imediata confirma tamponamento',
+    ],
+    complicacoes:['Laceração de câmara cardíaca ou coronária','Pneumotórax','Arritmias (FV se toque em miocárdio)','Embolismo aéreo','Fístula hemopericárdica'],
+    material:['Agulha 18G 8–10 cm + seringa 20 mL','Kit Seldinger (fio guia + dilatador + cateter pigtail 6–8 Fr)','Monitorização ECG + oxímetro','US cardíaco (obrigatório se disponível)','Desfibrilador à beira do leito','Lidocaína 1–2%','Campo estéril completo'],
+  },
+};
+
+let curProc='drain';
+
+function selectProc(id){
+  curProc=id;
+  document.querySelectorAll('.proc-card').forEach(c=>c.classList.remove('selected'));
+  document.getElementById('pc-'+id).classList.add('selected');
+  renderProcDetail(id);
+}
+
+function renderProcDetail(id){
+  const p=PROCS[id];
+  const el=document.getElementById('proc-detail-area');
+  const colHex=id==='drain'?'var(--acc)':id==='bronco'?'var(--acc4)':id==='thorac'?'var(--acc2)':'var(--danger)';
+  let h=`<div class="proc-detail">
+    <div class="proc-detail-hd"><span style="font-size:22px">${p.icon}</span><span class="pdt" style="color:${colHex}">${p.name}</span></div>
+    <div class="proc-detail-bd">`;
+
+  h+=`<div style="font-size:10px;color:var(--muted);letter-spacing:.09em;text-transform:uppercase;font-family:var(--fn);margin-bottom:8px">Indicações</div>`;
+  p.indicacoes.forEach(i=>{
+    const col=i.t==='abs'?'var(--danger)':i.t==='rel'?'var(--warn)':'var(--acc2)';
+    const lbl=i.t==='abs'?'ABSOL':i.t==='rel'?'RELAT':'DICA';
+    h+=`<div class="ind-item"><div class="ind-dot ${i.t}"></div><div style="flex:1">${i.l}</div><span style="font-size:8px;color:${col};font-family:var(--fn);opacity:.7">${lbl}</span></div>`;
+  });
+
+  h+=`<div class="divider"></div>
+  <div style="font-size:10px;color:var(--muted);letter-spacing:.09em;text-transform:uppercase;font-family:var(--fn);margin-bottom:8px">Contraindicações relativas</div>
+  <div class="al al-w" style="font-size:11px">${p.ci.join(' · ')}</div>`;
+
+  h+=`<div class="divider"></div>
+  <div style="font-size:10px;color:var(--muted);letter-spacing:.09em;text-transform:uppercase;font-family:var(--fn);margin-bottom:8px">Técnica — Passo a passo</div>`;
+  p.tecnica.forEach(t=>{
+    h+=`<div style="padding:5px 0;font-size:11px;border-bottom:1px solid var(--border);line-height:1.5">${t}</div>`;
+  });
+
+  h+=`<div class="divider"></div>
+  <div style="font-size:10px;color:var(--muted);letter-spacing:.09em;text-transform:uppercase;font-family:var(--fn);margin-bottom:8px">Complicações</div>
+  <div class="al al-d" style="font-size:11px">${p.complicacoes.join(' · ')}</div>`;
+
+  h+=`<div class="divider"></div>
+  <div style="font-size:10px;color:var(--muted);letter-spacing:.09em;text-transform:uppercase;font-family:var(--fn);margin-bottom:8px">Material necessário</div>
+  <div style="display:flex;flex-wrap:wrap;gap:5px">${p.material.map(m=>`<span style="font-size:10px;padding:3px 8px;background:var(--s3);border:1px solid var(--border);border-radius:20px;color:var(--text);font-family:var(--fn)">${m}</span>`).join('')}</div>`;
+
+  h+=`</div></div>`;
+  el.innerHTML=h;
+}
+
+function runProcAI(){
+  const el=document.getElementById('proc-ai-ind');
+  el.innerHTML='<span class="ait">Analisando dados clínicos...</span><span class="cursor"></span>';
+  const spo2=document.getElementById('pr-spo2').value;
+  const pas=document.getElementById('pr-pas').value;
+  const fc=document.getElementById('pr-fc').value;
+  const fr=document.getElementById('pr-fr').value;
+  const diag=document.getElementById('pr-diag').value;
+  const ctx=document.getElementById('pr-ctx').value;
+  const coag=document.getElementById('pr-coag').value;
+  const us=document.getElementById('pr-us').value;
+
+  const diagMap={pneumotorax:'Pneumotórax',derrame:'Derrame pleural volumoso',hemotorax:'Hemotórax',tamponamento:'Tamponamento cardíaco',atelectasia:'Atelectasia/rolha de muco',hemoptise:'Hemoptise/sangramento de via aérea inferior',biopsia:'Necessidade de biópsia/BAL diagnóstico',corpo_estranho:'Corpo estranho em via aérea',outro:'Quadro indefinido'};
+  const ctxMap={uti_vm:'UTI em VM invasiva',uti_espon:'UTI ventilação espontânea',ps_instavel:'Pronto-socorro instável',ps_estavel:'Pronto-socorro estável',pos_op:'Pós-operatório',onco:'Paciente oncológico'};
+  const coagMap={ok:'Coagulação normal',anticoag:'Em uso de anticoagulação',plaq:'Plaquetas < 50.000'};
+
+  const prompt=`Você é um intensivista/pneumologista especialista em procedimentos torácicos na UTI. Analise este caso e indique o procedimento mais adequado.
+
+DADOS CLÍNICOS:
+- SpO₂: ${spo2}% | PA sistólica: ${pas} mmHg | FC: ${fc} bpm | FR: ${fr} rpm
+- Achado/diagnóstico: ${diagMap[diag]}
+- Contexto: ${ctxMap[ctx]}
+- Coagulação: ${coagMap[coag]}
+- POCUS disponível: ${us==='sim'?'SIM — guiar procedimento':'NÃO'}
+
+Responda de forma estruturada com:
+1. PROCEDIMENTO INDICADO: qual e urgência (imediata/eletiva/pode aguardar)
+2. JUSTIFICATIVA: por que este procedimento e não outro
+3. CUIDADOS ESPECIAIS: dado o contexto clínico deste paciente
+4. ALTERNATIVA: se o principal não for possível
+5. ALERTA DE SEGURANÇA: complicação mais provável neste caso específico
+
+Seja direto, clínico e objetivo. Linguagem de UTI.`;
+
+  callAI(prompt, el);
+}
+
+// ─── CORE HELPERS ───────────────────────────────────────────
+function nav(id,btn){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.bnav-item').forEach(b=>b.classList.remove('active'));
+  document.getElementById('p-'+id).classList.add('active');
+  btn.classList.add('active');
+  if(id==='vm'){vm();wv('p');}
+  if(id==='sup') sup();
+  if(id==='sara'){sara();rescue();}
+  if(id==='asn') asn();
+  if(id==='proc') renderProcDetail(curProc);
+}
+function M(id){return document.getElementById(id)}
+function V(id){return parseFloat(M(id).value)||0}
+function S(id){return M(id).value}
+function mc(val,lbl,st,unit){
+  const c=st==='ok'?'var(--acc2)':st==='warn'?'var(--warn)':'var(--danger)';
+  const sl=st==='ok'?'Normal':st==='warn'?'Atenção':'Crítico';
+  return `<div class="metric"><div class="mv" style="color:${c}">${val}<span style="font-size:10px;color:var(--muted);margin-left:2px">${unit||''}</span></div><div class="ml">${lbl}</div><span class="ms ${st}">${sl}</span></div>`;
+}
+function callAI(prompt,el){
+  el.innerHTML='<span class="ait">Analisando...</span><span class="cursor"></span>';
+  fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:900,
+      messages:[{role:'user',content:prompt}]})
+  }).then(r=>r.json()).then(d=>{
+    el.innerHTML=(d.content&&d.content[0])?d.content[0].text.replace(/\n/g,'<br>'):'Sem resposta.';
+  }).catch(()=>{el.innerHTML='<span style="color:var(--danger)">Offline ou erro de conexão.</span>';});
+}
+
+// ─── GASOMETRIA ──────────────────────────────────────────────
+function gas(){
+  const ph=V('g-ph'),co2=V('g-co2'),o2=V('g-o2'),hco3=V('g-hco3');
+  const be=V('g-be'),lac=V('g-lac'),sao2=V('g-sao2');
+  const fio2=V('g-fio2')||0.21,hgb=V('g-hgb');
+  const pf=Math.round(o2/fio2);
+  const aag=Math.round((fio2*713)-(co2/0.8)-o2);
+  const cao2=((1.34*hgb*(sao2/100))+(0.003*o2)).toFixed(1);
+  let ab='Equilíbrio normal',acolor='var(--acc2)';
+  if(ph<7.35){acolor='var(--danger)';ab=co2>45?'Acidose Respiratória':hco3<22?'Acidose Metabólica':'Acidose Mista';}
+  else if(ph>7.45){acolor='var(--warn)';ab=co2<35?'Alcalose Respiratória':hco3>26?'Alcalose Metabólica':'Alcalose Mista';}
+  const pfSt=pf>=300?'ok':pf>=200?'warn':'err';
+  const lacSt=lac<=2?'ok':lac<=4?'warn':'err';
+  M('g-metrics').innerHTML=
+    mc(ph.toFixed(2),'pH',ph>=7.35&&ph<=7.45?'ok':ph<7.25||ph>7.55?'err':'warn','')+
+    mc(co2,'PaCO₂',co2>=35&&co2<=45?'ok':co2<30||co2>55?'err':'warn','mmHg')+
+    mc(o2,'PaO₂',o2>=80?'ok':o2>=60?'warn':'err','mmHg')+
+    mc(pf,'P/F',pfSt,'')+
+    mc(lac.toFixed(1),'Lactato',lacSt,'mmol/L')+
+    mc(aag,'A-a grad',aag<=20?'ok':aag<=35?'warn':'err','');
+  let interp=`<div class="card"><div class="card-hd"><span class="ht">🧪 Interpretação</span></div><div class="card-bd">`;
+  interp+=`<div style="font-size:16px;font-weight:700;color:${acolor};margin-bottom:7px;font-family:var(--ui)">${ab}</div>`;
+  interp+=`<div style="font-size:11.5px">P/F: <b>${pf}</b> · Grad A-a: <b>${aag}</b> · CaO₂: <b>${cao2}</b> mL/dL</div>`;
+  if(ph<7.20) interp+=`<div class="al al-d" style="margin-top:7px">🚨 pH CRÍTICO — ação imediata!</div>`;
+  if(lac>4) interp+=`<div class="al al-d" style="margin-top:7px">🔴 Lactato ${lac}: hipoperfusão grave</div>`;
+  if(lac>2&&lac<=4) interp+=`<div class="al al-w" style="margin-top:7px">⚠️ Lactato elevado — investigar choque</div>`;
+  if(be<-4) interp+=`<div class="al al-w" style="margin-top:7px">⚠️ BE ${be}: déficit de bases significativo</div>`;
+  interp+=`</div></div>`;
+  M('g-interp').innerHTML=interp;
+  let acts=[],cls='c-mnt';
+  if(pf<100||ph<7.25||o2<55){
+    cls='c-esc';
+    if(pf<100) acts.push('P/F <100 → PRONA (≥16h), avaliar BNM e ECMO');
+    if(ph<7.25&&co2>50) acts.push('Acidose resp grave → ↑FR ou VC (checar Pplat)');
+    if(o2<55) acts.push('Hipoxemia grave → ↑FiO₂ e/ou PEEP (ARDSNet)');
+  } else if(pf>=300&&ph>=7.35&&ph<=7.45&&lac<2){
+    cls='c-des';
+    acts.push('Gasometria nos alvos → considerar desmame');
+    acts.push('Avaliar protocolo SAT + SBT se em VM');
+  } else {
+    acts.push('Manter suporte atual e monitorar tendência');
+    if(co2>50) acts.push('Hipercapnia: tolerar se pH >7.25');
+  }
+  M('g-conduct').innerHTML=`<div class="cbox ${cls}"><div class="ct">${cls==='c-esc'?'🔴 Escalonar Suporte':cls==='c-des'?'🟢 Desmame / Reduzir':'🟡 Manter'}</div><ul class="ci">${acts.map(a=>`<li>${a}</li>`).join('')}</ul></div>`;
+}
+function runGasAI(){
+  const p=`Especialista UTI. Analise esta gasometria: pH ${V('g-ph')}, PaCO₂ ${V('g-co2')}, PaO₂ ${V('g-o2')}, HCO₃ ${V('g-hco3')}, BE ${V('g-be')}, Lactato ${V('g-lac')}, SaO₂ ${V('g-sao2')}%, FiO₂ ${V('g-fio2')}, Hgb ${V('g-hgb')}, suporte: ${S('g-dev')}.
+Responda em tópicos: 1)Distúrbio ácido-base; 2)Compensação; 3)Oxigenação (P/F, A-a); 4)Significado clínico; 5)Conduta imediata. Seja direto e clínico.`;
+  callAI(p,M('g-ai'));
+}
+function runGasConduct(){
+  const pf=Math.round(V('g-o2')/V('g-fio2'));
+  const p=`UTI: conduta detalhada para: pH ${V('g-ph')}, PaCO₂ ${V('g-co2')}, P/F=${pf}, Lactato ${V('g-lac')}, suporte: ${S('g-dev')}. Inclua: ajustes ventilatórios (PEEP/FiO₂/FR/VC), escalonamento, prona/BNM/ECMO se indicado, alvos gasométricos.`;
+  callAI(p,M('g-ai'));
+}
+function runGasAcBas(){
+  const p=`Explique didaticamente este distúrbio ácido-base: pH ${V('g-ph')}, PaCO₂ ${V('g-co2')}, HCO₃ ${V('g-hco3')}, BE ${V('g-be')}. Identifique o distúrbio primário, calcule a compensação esperada e diga se há distúrbio misto. Linguagem de UTI.`;
+  callAI(p,M('g-ai'));
+}
+
+// ─── VM ──────────────────────────────────────────────────────
+function vm(){
+  const alt=V('vm-alt'),sex=S('vm-sex'),vc=V('vm-vc'),fr=V('vm-fr');
+  const peep=V('vm-peep'),fio2=V('vm-fio2')||0.5,pplat=V('vm-pplat'),ppico=V('vm-ppico');
+  const ti=V('vm-ti')||1,ps=V('vm-ps');
+  const ibw=sex==='M'?50+0.91*(alt-152.4):45.5+0.91*(alt-152.4);
+  const ibwr=Math.round(ibw*10)/10;
+  const vckg=(vc/ibw).toFixed(1);
+  const dp=pplat-peep;
+  const te=fr>0?(60/fr)-ti:2;
+  const crs=dp>0?Math.round(vc/dp):0;
+  const mv=Math.round((vc*fr)/1000*10)/10;
+  const mp=(0.098*fr*dp*(vc/1000)).toFixed(1);
+  M('vm-metrics').innerHTML=
+    mc(vckg,'VC/IBW mL/kg',parseFloat(vckg)<=6?'ok':parseFloat(vckg)<=7?'warn':'err','mL/kg')+
+    mc(pplat,'P Platô',pplat<=28?'ok':pplat<=30?'warn':'err','cmH₂O')+
+    mc(dp,'Driving P',dp<=13?'ok':dp<=15?'warn':'err','cmH₂O')+
+    mc(crs,'Compliance',crs>=50?'ok':crs>=30?'warn':'err','mL/cmH₂O')+
+    mc(mv,'Vol Minuto',mv>=5&&mv<=10?'ok':mv>12?'err':'warn','L/min')+
+    mc(mp,'Pot Mecânica',parseFloat(mp)<=12?'ok':parseFloat(mp)<=17?'warn':'err','J/min');
+  const alerts=[];
+  if(parseFloat(vckg)>6.5) alerts.push({t:'err',m:`VC ${vckg} mL/kg ACIMA do limite protetor! Reduzir VC.`});
+  if(pplat>30) alerts.push({t:'err',m:`Pplat ${pplat} > 30 cmH₂O → barotrauma! Reduzir VC ou FR.`});
+  if(dp>15) alerts.push({t:'err',m:`Driving Pressure ${dp} > 15 → preditor independente de mortalidade!`});
+  if(te<0.8) alerts.push({t:'err',m:`Te ${te.toFixed(1)}s muito curto → auto-PEEP e aprisionamento!`});
+  if(parseFloat(mp)>17) alerts.push({t:'warn',m:`Potência mecânica ${mp} J/min > 17 → risco P-SILI`});
+  M('vm-alerts').innerHTML=alerts.map(a=>`<div class="al al-${a.t==='err'?'d':'w'}">${a.t==='err'?'🚨':'⚠️'} ${a.m}</div>`).join('');
+  const acts=[];
+  if(dp>15) acts.push('🔴 DP crítica: otimizar PEEP + reduzir VC em 1 mL/kg até DP ≤15');
+  if(pplat>30) acts.push('🔴 Pplat >30: reduzir VC em passos de 1 mL/kg (mín 4 mL/kg)');
+  if(crs<25) acts.push('⚠️ Compliance muito reduzida: recrutamento + PEEP ótimo');
+  if(acts.length===0) acts.push('✅ Parâmetros dentro dos alvos protetores ARDSNet');
+  M('vm-conduct').innerHTML=`<div class="cbox ${acts[0].startsWith('🔴')?'c-esc':acts[0].startsWith('✅')?'c-des':'c-mnt'}"><div class="ct">VM — Ajustes</div><ul class="ci">${acts.map(a=>`<li>${a}</li>`).join('')}</ul></div>`;
+  M('vm-ibw').innerHTML=`<div class="r2">
+    <div><div style="font-size:9px;color:var(--muted)">Peso Predito</div><div style="font-size:22px;font-weight:700;color:var(--acc)">${ibwr}kg</div></div>
+    <div><div style="font-size:9px;color:var(--muted)">VC alvo protetor</div><div style="font-size:16px;font-weight:600;color:var(--acc2)">${Math.round(ibw*4)}–${Math.round(ibw*6)}mL</div></div>
+  </div>
+  <div style="margin-top:9px;font-size:11px;color:var(--muted);line-height:2">
+    VC atual: <b style="color:${parseFloat(vckg)<=6?'var(--acc2)':'var(--danger)'}">${vc}mL (${vckg}mL/kg)</b> · I:E: <b>${ti.toFixed(1)}:${te.toFixed(1)}</b>
+  </div>`;
+  wv('p');
+}
+function wv(t){
+  const c=M('wc');if(!c)return;
+  const ctx=c.getContext('2d');
+  c.width=c.offsetWidth*window.devicePixelRatio||600;c.height=180;
+  const W=c.width,H=c.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#141c2a';ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='#1c2a3e';ctx.lineWidth=0.5;
+  for(let i=0;i<W;i+=W/15){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,H);ctx.stroke();}
+  for(let i=0;i<H;i+=H/6){ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(W,i);ctx.stroke();}
+  const pplat=V('vm-pplat')||26,ppico=V('vm-ppico')||30,peep=V('vm-peep')||8;
+  const vc=V('vm-vc')||420,fr=V('vm-fr')||16,ti=V('vm-ti')||1;
+  const te=(60/fr)-ti;
+  const cyc=3,cW=W/cyc,tiW=cW*(ti/(ti+te));
+  if(t==='p'){
+    M('wl').textContent='Pressão × Tempo (VCV)';
+    ctx.strokeStyle='#38bdf8';ctx.lineWidth=2;
+    const bl=H*0.82,sc=(H*0.65)/(ppico+5);
+    for(let i=0;i<cyc;i++){const x=i*cW;ctx.beginPath();ctx.moveTo(x,bl-peep*sc);ctx.lineTo(x+3,bl-ppico*sc);ctx.lineTo(x+tiW-3,bl-pplat*sc);ctx.lineTo(x+tiW,bl-peep*sc);ctx.lineTo(x+cW,bl-peep*sc);ctx.stroke();}
+    ctx.fillStyle='#38bdf8';ctx.font=`${Math.max(9,W/70)}px JetBrains Mono`;
+    ctx.fillText(`Ppico:${ppico}`,5,bl-ppico*sc-4);ctx.fillText(`Pplat:${pplat}`,5,bl-pplat*sc-4);
+    ctx.fillStyle='#5a7a98';ctx.fillText(`PEEP:${peep}`,5,bl-peep*sc-4);
+  } else if(t==='f'){
+    M('wl').textContent='Fluxo × Tempo';
+    ctx.strokeStyle='#34d399';ctx.lineWidth=2;
+    const mid=H/2;
+    for(let i=0;i<cyc;i++){const x=i*cW;ctx.beginPath();ctx.moveTo(x,mid);ctx.lineTo(x+3,mid-55);ctx.lineTo(x+tiW-3,mid-55);ctx.lineTo(x+tiW,mid);ctx.lineTo(x+tiW+3,mid+38);
+    for(let dx=0;dx<cW-tiW;dx++){ctx.lineTo(x+tiW+dx,mid+38*Math.exp(-dx/(cW-tiW)*3));}ctx.stroke();}
+    ctx.fillStyle='#34d399';ctx.font=`${Math.max(9,W/70)}px JetBrains Mono`;
+    ctx.fillText('Insp▲',5,mid-60);ctx.fillText('Exp▼',5,mid+52);
+  } else if(t==='v'){
+    M('wl').textContent='Volume × Tempo';
+    ctx.strokeStyle='#a78bfa';ctx.lineWidth=2;
+    const bl=H*0.85,sc=(H*0.65)/(vc+50);
+    for(let i=0;i<cyc;i++){const x=i*cW;ctx.beginPath();ctx.moveTo(x,bl);
+    for(let dx=0;dx<tiW;dx++)ctx.lineTo(x+dx,bl-vc*sc*(dx/tiW));
+    ctx.lineTo(x+tiW,bl-vc*sc);
+    for(let dx=0;dx<cW-tiW;dx++)ctx.lineTo(x+tiW+dx,bl-vc*sc*(1-dx/(cW-tiW)));
+    ctx.stroke();}
+    ctx.fillStyle='#a78bfa';ctx.font=`${Math.max(9,W/70)}px JetBrains Mono`;ctx.fillText(`VC:${vc}mL`,5,bl-vc*sc-4);
+  } else {
+    M('wl').textContent='Loop P-V';
+    ctx.strokeStyle='#fbbf24';ctx.lineWidth=2;
+    const cx=W*0.15,cy=H*0.9,sx=(W*0.7)/(ppico+5),sy=(H*0.82)/(vc+50);
+    ctx.beginPath();
+    for(let i=0;i<=50;i++){const t2=i/50,p=peep+(ppico-peep)*t2,v=vc*Math.pow(t2,0.7);ctx.lineTo(cx+p*sx,cy-v*sy);}
+    for(let i=50;i>=0;i--){const t2=i/50,p=peep+(pplat-peep)*t2,v=vc*Math.pow(t2,0.85)*0.93;ctx.lineTo(cx+p*sx,cy-v*sy);}
+    ctx.closePath();ctx.stroke();
+    ctx.fillStyle='#fbbf24';ctx.font=`${Math.max(8,W/75)}px JetBrains Mono`;
+    ctx.fillText('LIP',cx+peep*sx,cy-5);ctx.fillText('UIP',cx+(ppico-4)*sx,cy-vc*0.9*sy-12);
+  }
+}
+function runVMAI(){
+  const ibw=S('vm-sex')==='M'?50+0.91*(V('vm-alt')-152.4):45.5+0.91*(V('vm-alt')-152.4);
+  const dp=V('vm-pplat')-V('vm-peep');
+  const p=`UTI — analise estes parâmetros ventilatórios: Modo ${S('vm-modo')}, VC ${V('vm-vc')}mL (${(V('vm-vc')/ibw).toFixed(1)}mL/kg IBW), FR ${V('vm-fr')}, PEEP ${V('vm-peep')}, FiO₂ ${V('vm-fio2')}, Pplat ${V('vm-pplat')}, Ppico ${V('vm-ppico')}, DP ${dp}, Ti ${V('vm-ti')}s. Dê: adequação à VM protetora, alertas de segurança, ajustes recomendados, próxima conduta.`;
+  callAI(p,M('vm-ai'));
+}
+
+// ─── SUPPORT LADDER ──────────────────────────────────────────
+const LDR=[
+  {id:'aa',lbl:'Ar ambiente',fi:'21%',d:'SpO₂ alvo 94–98%'},
+  {id:'cn',lbl:'Cateter Nasal O₂',fi:'24–44%',d:'1–6 L/min'},
+  {id:'mn',lbl:'Máscara Simples',fi:'40–60%',d:'5–10 L/min'},
+  {id:'mr',lbl:'Máscara Venturi',fi:'24–60%',d:'FiO₂ precisa definida'},
+  {id:'mnr',lbl:'Máscara NRB',fi:'60–95%',d:'10–15 L/min + reservatório'},
+  {id:'cnaf',lbl:'CNAF',fi:'21–100%',d:'20–60 L/min, PEEP funcional'},
+  {id:'vni',lbl:'VNI BiPAP/CPAP',fi:'21–100%',d:'Não-invasivo'},
+  {id:'vm',lbl:'VM Invasiva — IOT',fi:'21–100%',d:'Controle total via aérea'},
+];
+function sup(){
+  const spo2=V('s-spo2'),fio2p=V('s-fio2p'),fr=V('s-fr');
+  const pf=V('s-pf'),ph=V('s-ph'),lac=V('s-lac');
+  const mu=parseInt(S('s-mu')),gc=parseInt(S('s-gc')),va=parseInt(S('s-va'));
+  let sc=0;
+  if(spo2<90)sc+=3;else if(spo2<94)sc+=1;
+  if(fr>30)sc+=2;else if(fr>25)sc+=1;
+  if(mu>=2)sc+=2;else if(mu===1)sc+=1;
+  if(gc<=2)sc+=3;
+  if(pf<100)sc+=3;else if(pf<200)sc+=2;else if(pf<300)sc+=1;
+  if(ph<7.25)sc+=3;else if(ph<7.35)sc+=1;
+  if(lac>4)sc+=2;else if(lac>2)sc+=1;
+  if(va===0)sc+=3;
+  let cur=0;
+  if(fio2p<=21&&spo2>=94)cur=0;
+  else if(fio2p<=44)cur=1;
+  else if(fio2p<=60)cur=3;
+  else if(fio2p<=95)cur=4;
+  else cur=5;
+  let rec=cur,action='maintain';
+  if(sc>=8||va===0||(ph<7.25)){rec=7;action='iot';}
+  else if(sc>=5){rec=Math.min(cur+2,6);action='esc';}
+  else if(sc>=3){rec=Math.min(cur+1,6);action='esc-mild';}
+  else if(sc<=1&&cur>0){rec=cur-1;action='des';}
+  M('s-ladder').innerHTML=LDR.map((l,i)=>{
+    const cls=i===rec?'active':i<rec?'past':'future';
+    return `<div class="li2 ${cls}"><div class="ldot"></div><div style="flex:1"><div style="font-size:12px;font-weight:500">${l.lbl} <span style="color:var(--muted);font-size:9px">${l.fi}</span></div><div style="font-size:9px;color:var(--muted)">${l.d}</div></div>${i===rec?`<span style="color:var(--acc);font-size:10px;font-family:var(--fn)">← REC</span>`:''}</div>`;
+  }).join('');
+  let msg='';
+  if(action==='iot'){msg=`<div class="cbox c-esc"><div class="ct">🚨 IOT INDICADA</div><ul class="ci">
+    ${va===0?'<li>Via aérea sem proteção → indicação absoluta</li>':''}
+    ${ph<7.25?'<li>Acidose resp grave → IOT imediata</li>':''}
+    ${spo2<85?'<li>Hipoxemia refratária → IOT urgente</li>':''}
+    <li>ISR: Etomidato 0.3mg/kg + Succinilcolina 1.5mg/kg</li>
+    <li>Pré-ox: CNAF 60L/3min ou VNI 3min</li></ul></div>`;}
+  else if(action==='esc'||action==='esc-mild'){msg=`<div class="cbox c-esc"><div class="ct">🔴 Escalonar → ${LDR[rec].lbl}</div><ul class="ci"><li>Score: ${sc}/14 — deterioração</li><li>↑FiO₂ para SpO₂ 94–98%</li>${pf<200?'<li>P/F <200: vigiar critérios de VM</li>':''}<li>Reavaliar em 1–2h</li></ul></div>`;}
+  else if(action==='des'){msg=`<div class="cbox c-des"><div class="ct">🟢 Desmame → ${LDR[rec].lbl}</div><ul class="ci"><li>Score ${sc}/14 — estável</li><li>Reduzir FiO₂/fluxo gradualmente</li><li>Checar SpO₂ após 30min</li></ul></div>`;}
+  else{msg=`<div class="cbox c-mnt"><div class="ct">🟡 Manter Suporte Atual</div><ul class="ci"><li>Score ${sc}/14 — sem deterioração</li><li>Monitorar a cada 4–6h</li></ul></div>`;}
+  M('s-decision').innerHTML=msg;
+}
+
+// ─── SARA ────────────────────────────────────────────────────
+function sara(){
+  const inst=S('b-inst'),rx=S('b-rx'),orig=S('b-orig');
+  const o2=V('b-o2'),fio2=V('b-fio2')||0.5,peep=V('b-peep');
+  const pf=Math.round(o2/fio2);
+  M('b-pf').value=pf;
+  const ok=inst==='1'&&rx==='1'&&orig==='1';
+  let stage='—',sc='var(--muted)',mort='—',scls='inf';
+  if(ok){
+    if(pf>300){stage='Sem SARA';sc='var(--acc2)';scls='ok';}
+    else if(pf>=200){stage='SARA LEVE';sc='var(--warn)';mort='~27%';scls='warn';}
+    else if(pf>=100){stage='SARA MODERADA';sc='var(--acc3)';mort='~32%';scls='warn';}
+    else{stage='SARA GRAVE';sc='var(--danger)';mort='~45%';scls='err';}
+  }
+  let html=`<div class="card"><div class="card-hd"><span class="ht">🔴 Berlim 2012</span></div><div class="card-bd">`;
+  html+=`<div style="font-family:var(--ui);font-size:26px;font-weight:800;color:${sc};margin-bottom:7px">${stage}</div>`;
+  html+=`<div style="font-size:12px">P/F: <b style="color:${sc}">${pf}</b>${mort!=='—'?` · Mortalidade est.: <b style="color:${sc}">${mort}</b>`:''}</div>`;
+  if(!ok) html+=`<div class="al al-w" style="margin-top:9px">⚠️ Critérios incompletos</div>`;
+  if(ok&&stage.includes('SARA')){
+    html+=`<div class="cbox c-esc" style="margin-top:11px"><div class="ct">📋 Protocolo ARDSNet</div><ul class="ci">
+      <li>VC 4–6 mL/kg IBW</li><li>Pplat ≤30 (alvo ≤28)</li>
+      <li>Driving P ≤15 (alvo ≤13)</li><li>PEEP: tabela ARDSNet</li>
+      <li>SaO₂ alvo 88–95%</li><li>Hipercapnia permissiva pH≥7.20</li>
+      ${pf<200?'<li>P/F &lt;200: PRONA ≥16h/ciclo (PROSEVA)</li>':''}
+      ${pf<150?'<li>P/F &lt;150: BNM 48h (cisatracúrio)</li>':''}
+      ${pf<100?'<li>P/F &lt;100: avaliar VV-ECMO</li>':''}
+    </ul></div>`;
+  }
+  html+=`</div></div>`;
+  M('sara-res').innerHTML=html;
+  rescue();
+}
+function rescue(){
+  const pf=V('r-pf'),hrs=V('r-hrs'),vasp=parseInt(S('r-vasp'));
+  const items=[];
+  if(pf<200) items.push({t:'o',m:'✅ PRONA indicada (P/F <200) — 16h/dia — PROSEVA 2013'});
+  if(pf<200&&hrs<16) items.push({t:'w',m:`⏱ Prona: faltam ${(16-hrs).toFixed(0)}h para completar ciclo (mín 16h)`});
+  if(pf<150) items.push({t:'w',m:'⚠️ BNM 48h: cisatracúrio 37.5 mg/h se P/F <150'});
+  if(vasp===2) items.push({t:'w',m:'⚠️ Vasopressor alta dose: considerar hidrocortisona 200mg/dia'});
+  if(pf<100) items.push({t:'d',m:'🔴 P/F <100 refratário: avaliar VV-ECMO (Murray≥3 ou pH<7.20)'});
+  if(pf>=200) items.push({t:'o',m:'✅ P/F ≥200: sem resgate agressivo no momento'});
+  M('rescue-res').innerHTML=items.map(i=>`<div class="al al-${i.t==='d'?'d':i.t==='w'?'w':'o'}" style="margin-top:6px">${i.m}</div>`).join('');
+}
+
+// ─── ASSINCRONIAS ─────────────────────────────────────────────
+function asn(){
+  const frm=V('a-frm'),frt=V('a-frt'),tim=V('a-tim'),tin=V('a-tin'),peep=V('a-peep');
+  const dup=M('a-dup').checked,fal=M('a-fal').checked,tar=M('a-tar').checked;
+  const pre=M('a-pre').checked,rev=M('a-rev').checked,aut=M('a-aut').checked;
+  const res=[];
+  if(dup) res.push({n:'Duplo Disparo',sv:'err',m:'Ti neural > Ti máquina → 2 ciclos consecutivos',a:'↑Ti, ↑PS, ↓FR, BNM se grave',c:'VT x2 → volutrauma / P-SILI'});
+  if(fal) res.push({n:'Falha de Gatilho',sv:'warn',m:'Auto-PEEP / sensibilidade baixa / fraqueza',a:'↑Sensibilidade, PEEP extrínseco ≤80% Auto-PEEP',c:'Trabalho ↑, fadiga muscular'});
+  if(tar) res.push({n:'Ciclagem Tardia',sv:'warn',m:'Ti máquina > Ti neural',a:'↓Ti ou ↑% ciclagem PSV (50→25%)',c:'Auto-PEEP, duplo disparo'});
+  if(pre) res.push({n:'Ciclagem Precoce',sv:'inf',m:'Ti máquina < Ti neural',a:'↑Ti ou ↓% ciclagem PSV',c:'Drive ↑, disforia'});
+  if(rev) res.push({n:'Fluxo Reverso Exp (Auto-PEEP)',sv:'warn',m:'Aprisionamento aéreo',a:'↓FR, ↑Te, I:E 1:3–4, broncodilatador',c:'Hiperinsuflação, hipotensão'});
+  if(aut) res.push({n:'Auto-PEEP / Hiperinsuflação',sv:'err',m:'Te insuficiente → VEF residual aumentado',a:'Medir auto-PEEP (pausa exp 0.5s), ↓FR',c:'Barotrauma, falha gatilho'});
+  if(frt-frm>=5) res.push({n:`Drive ↑ (+${frt-frm} rpm espontâneo)`,sv:'warn',m:'Esforço excessivo → P-SILI',a:'Analgesia, sedação leve, BNM se P/F <150',c:'P-SILI, SARA autossustentada'});
+  if(Math.abs(tim-tin)>0.4) res.push({n:`Incompatibilidade Ti (Δ${Math.abs(tim-tin).toFixed(1)}s)`,sv:'warn',m:`Ti máq ${tim}s vs neural ~${tin}s`,a:tim>tin?'↓Ti ou ↑% ciclagem':'↑Ti para Ti neural',c:'Duplo disparo ou ciclagem precoce'});
+  if(res.length===0){M('asn-res').innerHTML=`<div class="al al-o">✅ Nenhuma assincronia com estes parâmetros. Monitorar clinicamente.</div>`;return;}
+  M('asn-res').innerHTML=res.map(r=>`
+    <div class="card"><div class="card-hd"><span class="ht" style="color:${r.sv==='err'?'var(--danger)':r.sv==='warn'?'var(--warn)':'var(--acc)'}">${r.n}</span></div>
+    <div class="card-bd">
+      <div style="font-size:10px;color:var(--muted);margin-bottom:5px">Mecanismo: ${r.m}</div>
+      <div style="font-size:11.5px;color:var(--acc2)">→ ${r.a}</div>
+      <div style="font-size:10px;color:var(--acc3);margin-top:4px">⚠️ ${r.c}</div>
+    </div></div>`).join('');
+}
+function photoCurve(input){
+  if(!input.files[0]) return;
+  const reader=new FileReader();
+  reader.onload=function(e){
+    M('photo-res').innerHTML=`<img src="${e.target.result}" style="max-width:100%;border-radius:var(--r);border:1px solid var(--border);margin-bottom:10px"/>
+      <div class="aib"><div class="aih">🤖 <span>IA — Análise da Curva</span></div><div class="aibd"><div class="aio ait" id="photo-ai-out">Analisando...</div></div></div>`;
+    const base64=e.target.result.split(',')[1];
+    const mtype=e.target.result.split(';')[0].split(':')[1];
+    fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:900,
+        messages:[{role:'user',content:[
+          {type:'image',source:{type:'base64',media_type:mtype,data:base64}},
+          {type:'text',text:'Especialista em ventilação mecânica. Analise esta curva ventilatória: 1)Tipo de curva; 2)Modo ventilatório; 3)Assincronias presentes; 4)Anomalias; 5)Condutas. Seja direto e clínico.'}
+        ]}]})
+    }).then(r=>r.json()).then(d=>{
+      const out=M('photo-ai-out');
+      if(out)out.innerHTML=(d.content&&d.content[0])?d.content[0].text.replace(/\n/g,'<br>'):'Sem resposta.';
+    }).catch(()=>{const out=M('photo-ai-out');if(out)out.innerHTML='<span style="color:var(--danger)">Offline.</span>';});
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+
+// ─── PWA ─────────────────────────────────────────────────────
+window.addEventListener('online',()=>M('offline-badge').classList.remove('show'));
+window.addEventListener('offline',()=>M('offline-badge').classList.add('show'));
+if(!navigator.onLine) M('offline-badge').classList.add('show');
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;M('install-bar').classList.add('show');});
+M('install-btn').addEventListener('click',async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();const{outcome}=await deferredPrompt.userChoice;M('install-bar').classList.remove('show');deferredPrompt=null;});
+window.addEventListener('appinstalled',()=>M('install-bar').classList.remove('show'));
+
+// ─── INIT ────────────────────────────────────────────────────
+gas(); vm(); sup(); sara(); rescue(); asn(); renderProcDetail('drain');
+</script>
+</body>
+</html>
